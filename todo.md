@@ -18,3 +18,5 @@
 - [x] Contact form with tRPC and database storage
 - [x] Owner notifications for new subscribers and messages
 - [x] Unit tests for subscription and contact endpoints
+- [x] Reduce keywords from 11 to 3-8 focused keywords
+- [x] Update title to 30-60 characters
