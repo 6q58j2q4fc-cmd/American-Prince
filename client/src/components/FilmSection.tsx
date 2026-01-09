@@ -2,18 +2,53 @@
  * DESIGN: "Regal Noir" - Cinematic Dark Elegance
  * Film promotional section with cinematic imagery, trailer placeholder
  * Full-width dramatic presentation
+ * Now integrated with tRPC for real backend notifications
  */
 
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Film, Play, Bell } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Film, Play, Bell, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
 export default function FilmSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const [email, setEmail] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  // Film notification mutation
+  const filmNotifyMutation = trpc.subscribe.filmNotify.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success("Thank you! You'll be notified about film updates.", {
+          description: "We'll keep you informed about release dates and screenings.",
+        });
+        setEmail("");
+        setDialogOpen(false);
+      } else {
+        toast.error("Subscription failed", {
+          description: data.message,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error("Subscription failed", {
+        description: error.message,
+      });
+    },
+  });
 
   const handleTrailerClick = () => {
     toast.info("Trailer coming soon!", {
@@ -21,10 +56,13 @@ export default function FilmSection() {
     });
   };
 
-  const handleNotify = () => {
-    toast.success("Thank you! You'll be notified about film updates.", {
-      description: "We'll keep you informed about release dates and screenings.",
-    });
+  const handleNotifySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      toast.error("Please enter your email address");
+      return;
+    }
+    filmNotifyMutation.mutate({ email });
   };
 
   return (
@@ -137,14 +175,47 @@ export default function FilmSection() {
               <Play className="w-4 h-4 mr-2" />
               WATCH TRAILER
             </Button>
-            <Button
-              variant="outline"
-              onClick={handleNotify}
-              className="border-gold/50 text-gold hover:bg-gold/10 font-accent tracking-wider px-8 py-6 text-base"
-            >
-              <Bell className="w-4 h-4 mr-2" />
-              GET UPDATES
-            </Button>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  className="border-gold/50 text-gold hover:bg-gold/10 font-accent tracking-wider px-8 py-6 text-base"
+                >
+                  <Bell className="w-4 h-4 mr-2" />
+                  GET UPDATES
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="bg-obsidian border-gold/30 text-ivory">
+                <DialogHeader>
+                  <DialogTitle className="font-display text-2xl text-gold">Get Film Updates</DialogTitle>
+                  <DialogDescription className="font-body text-ivory/70">
+                    Enter your email to receive updates about the American Prince feature film, including release dates and screenings.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleNotifySubmit} className="space-y-4 mt-4">
+                  <Input
+                    type="email"
+                    placeholder="Enter your email address"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={filmNotifyMutation.isPending}
+                    className="bg-obsidian-light/50 border-gold/30 text-ivory placeholder:text-ivory/40 focus:border-gold h-12 font-body"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={filmNotifyMutation.isPending}
+                    className="w-full bg-gold hover:bg-gold-light text-obsidian font-accent tracking-wider py-6 text-base"
+                  >
+                    {filmNotifyMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Bell className="w-4 h-4 mr-2" />
+                    )}
+                    {filmNotifyMutation.isPending ? "SUBSCRIBING..." : "GET UPDATES"}
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
           </motion.div>
         </div>
       </div>

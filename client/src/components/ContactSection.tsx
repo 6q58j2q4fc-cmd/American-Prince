@@ -2,6 +2,7 @@
  * DESIGN: "Regal Noir" - Cinematic Dark Elegance
  * Contact and newsletter signup section
  * Elegant form with gold accents
+ * Now integrated with tRPC for real backend submissions
  */
 
 import { motion } from "framer-motion";
@@ -10,40 +11,82 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Mail, Send, Crown } from "lucide-react";
+import { Mail, Send, Crown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
 export default function ContactSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+
+  // Newsletter subscription mutation
+  const newsletterMutation = trpc.subscribe.newsletter.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success("Thank you for subscribing!", {
+          description: "You'll receive updates about the book and film.",
+        });
+        setNewsletterEmail("");
+      } else {
+        toast.error("Subscription failed", {
+          description: data.message,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error("Subscription failed", {
+        description: error.message,
+      });
+    },
+  });
+
+  // Contact form mutation
+  const contactMutation = trpc.contact.send.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success("Message sent!", {
+          description: "We'll get back to you as soon as possible.",
+        });
+        setContactName("");
+        setContactEmail("");
+        setContactMessage("");
+      } else {
+        toast.error("Failed to send message", {
+          description: data.message,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error("Failed to send message", {
+        description: error.message,
+      });
+    },
+  });
 
   const handleNewsletterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) {
+    if (!newsletterEmail) {
       toast.error("Please enter your email address");
       return;
     }
-    toast.success("Thank you for subscribing!", {
-      description: "You'll receive updates about the book and film.",
-    });
-    setEmail("");
+    newsletterMutation.mutate({ email: newsletterEmail });
   };
 
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !email || !message) {
+    if (!contactName || !contactEmail || !contactMessage) {
       toast.error("Please fill in all fields");
       return;
     }
-    toast.success("Message sent!", {
-      description: "We'll get back to you as soon as possible.",
+    contactMutation.mutate({
+      name: contactName,
+      email: contactEmail,
+      message: contactMessage,
     });
-    setName("");
-    setEmail("");
-    setMessage("");
   };
 
   return (
@@ -95,16 +138,22 @@ export default function ContactSection() {
               <Input
                 type="email"
                 placeholder="Enter your email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={newsletterEmail}
+                onChange={(e) => setNewsletterEmail(e.target.value)}
+                disabled={newsletterMutation.isPending}
                 className="bg-obsidian-light/50 border-gold/30 text-ivory placeholder:text-ivory/40 focus:border-gold h-12 font-body"
               />
               <Button
                 type="submit"
+                disabled={newsletterMutation.isPending}
                 className="w-full bg-gold hover:bg-gold-light text-obsidian font-accent tracking-wider py-6 text-base transition-all duration-300 hover:shadow-[0_0_30px_rgba(201,162,39,0.4)]"
               >
-                <Crown className="w-4 h-4 mr-2" />
-                SUBSCRIBE
+                {newsletterMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Crown className="w-4 h-4 mr-2" />
+                )}
+                {newsletterMutation.isPending ? "SUBSCRIBING..." : "SUBSCRIBE"}
               </Button>
             </form>
 
@@ -136,31 +185,39 @@ export default function ContactSection() {
               <Input
                 type="text"
                 placeholder="Your name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+                disabled={contactMutation.isPending}
                 className="bg-obsidian-light/50 border-gold/30 text-ivory placeholder:text-ivory/40 focus:border-gold h-12 font-body"
               />
               <Input
                 type="email"
                 placeholder="Your email address"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+                disabled={contactMutation.isPending}
                 className="bg-obsidian-light/50 border-gold/30 text-ivory placeholder:text-ivory/40 focus:border-gold h-12 font-body"
               />
               <Textarea
                 placeholder="Your message"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
+                value={contactMessage}
+                onChange={(e) => setContactMessage(e.target.value)}
                 rows={4}
+                disabled={contactMutation.isPending}
                 className="bg-obsidian-light/50 border-gold/30 text-ivory placeholder:text-ivory/40 focus:border-gold font-body resize-none"
               />
               <Button
                 type="submit"
                 variant="outline"
+                disabled={contactMutation.isPending}
                 className="w-full border-gold/50 text-gold hover:bg-gold/10 font-accent tracking-wider py-6 text-base"
               >
-                <Send className="w-4 h-4 mr-2" />
-                SEND MESSAGE
+                {contactMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4 mr-2" />
+                )}
+                {contactMutation.isPending ? "SENDING..." : "SEND MESSAGE"}
               </Button>
             </form>
           </motion.div>

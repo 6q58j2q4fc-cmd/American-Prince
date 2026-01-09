@@ -2,23 +2,61 @@
  * DESIGN: "Regal Noir" - Cinematic Dark Elegance
  * Book promotional section with elegant imagery, pre-order CTA
  * Split layout with book mockup and description
+ * Now integrated with tRPC for real backend notifications
  */
 
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Bell } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { BookOpen, Bell, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { trpc } from "@/lib/trpc";
 
 export default function BookSection() {
   const ref = useRef(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
+  const [email, setEmail] = useState("");
+  const [dialogOpen, setDialogOpen] = useState(false);
 
-  const handleNotify = () => {
-    toast.success("Thank you! You'll be notified when the book is available.", {
-      description: "We'll send you an email as soon as pre-orders open.",
-    });
+  // Book notification mutation
+  const bookNotifyMutation = trpc.subscribe.bookNotify.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success("Thank you! You'll be notified when the book is available.", {
+          description: "We'll send you an email as soon as pre-orders open.",
+        });
+        setEmail("");
+        setDialogOpen(false);
+      } else {
+        toast.error("Subscription failed", {
+          description: data.message,
+        });
+      }
+    },
+    onError: (error) => {
+      toast.error("Subscription failed", {
+        description: error.message,
+      });
+    },
+  });
+
+  const handleNotifySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email) {
+      toast.error("Please enter your email address");
+      return;
+    }
+    bookNotifyMutation.mutate({ email });
   };
 
   return (
@@ -110,13 +148,46 @@ export default function BookSection() {
 
             {/* CTA */}
             <div className="flex flex-col sm:flex-row gap-4">
-              <Button
-                onClick={handleNotify}
-                className="bg-gold hover:bg-gold-light text-obsidian font-accent tracking-wider px-8 py-6 text-base transition-all duration-300 hover:shadow-[0_0_30px_rgba(201,162,39,0.4)]"
-              >
-                <Bell className="w-4 h-4 mr-2" />
-                NOTIFY ME
-              </Button>
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    className="bg-gold hover:bg-gold-light text-obsidian font-accent tracking-wider px-8 py-6 text-base transition-all duration-300 hover:shadow-[0_0_30px_rgba(201,162,39,0.4)]"
+                  >
+                    <Bell className="w-4 h-4 mr-2" />
+                    NOTIFY ME
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="bg-obsidian border-gold/30 text-ivory">
+                  <DialogHeader>
+                    <DialogTitle className="font-display text-2xl text-gold">Get Notified</DialogTitle>
+                    <DialogDescription className="font-body text-ivory/70">
+                      Enter your email to be notified when the American Prince book is available for pre-order.
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleNotifySubmit} className="space-y-4 mt-4">
+                    <Input
+                      type="email"
+                      placeholder="Enter your email address"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={bookNotifyMutation.isPending}
+                      className="bg-obsidian-light/50 border-gold/30 text-ivory placeholder:text-ivory/40 focus:border-gold h-12 font-body"
+                    />
+                    <Button
+                      type="submit"
+                      disabled={bookNotifyMutation.isPending}
+                      className="w-full bg-gold hover:bg-gold-light text-obsidian font-accent tracking-wider py-6 text-base"
+                    >
+                      {bookNotifyMutation.isPending ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Bell className="w-4 h-4 mr-2" />
+                      )}
+                      {bookNotifyMutation.isPending ? "SUBSCRIBING..." : "NOTIFY ME"}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
               <Button
                 variant="outline"
                 onClick={() => toast.info("Pre-orders opening soon!", { description: "Sign up to be notified." })}
