@@ -7,7 +7,9 @@
 import { motion } from "framer-motion";
 import { useInView } from "framer-motion";
 import { useRef } from "react";
-import { Crown, Scroll, Castle, Users } from "lucide-react";
+import { Crown, Scroll, Castle, Users, GitBranch } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Link } from "wouter";
 
 const heritageHighlights = [
   {
@@ -93,7 +95,7 @@ export default function HeritageSection() {
             </blockquote>
 
             {/* Stats */}
-            <div className="grid grid-cols-3 gap-6">
+            <div className="grid grid-cols-3 gap-6 mb-8">
               <div className="text-center p-4 border border-gold/20 bg-obsidian-light/30">
                 <p className="font-display text-3xl text-gold mb-1">500+</p>
                 <p className="font-accent text-xs tracking-wider text-ivory/60">YEARS OF LINEAGE</p>
@@ -107,6 +109,16 @@ export default function HeritageSection() {
                 <p className="font-accent text-xs tracking-wider text-ivory/60">DNA VERIFIED</p>
               </div>
             </div>
+
+            {/* Family Tree CTA */}
+            <Link href="/family-tree">
+              <Button
+                className="bg-gold hover:bg-gold-light text-obsidian font-accent tracking-wider px-8 py-6 text-base transition-all duration-300 hover:shadow-[0_0_30px_rgba(201,162,39,0.4)]"
+              >
+                <GitBranch className="w-4 h-4 mr-2" />
+                EXPLORE THE FAMILY TREE
+              </Button>
+            </Link>
           </motion.div>
 
           {/* Image Side */}

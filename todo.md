@@ -20,3 +20,7 @@
 - [x] Unit tests for subscription and contact endpoints
 - [x] Reduce keywords from 11 to 3-8 focused keywords
 - [x] Update title to 30-60 characters
+- [x] Create interactive family tree page component
+- [x] Design clickable ancestor nodes with royal house connections
+- [x] Add family tree route and navigation link
+- [x] Style family tree with Regal Noir design theme
