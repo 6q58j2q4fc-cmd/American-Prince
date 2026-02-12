@@ -24,3 +24,6 @@
 - [x] Design clickable ancestor nodes with royal house connections
 - [x] Add family tree route and navigation link
 - [x] Style family tree with Regal Noir design theme
+- [ ] Transfer all site files to GitHub repository
+- [ ] Configure git remote with SSH URL
+- [ ] Push all commits to GitHub
